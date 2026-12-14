@@ -1,0 +1,9 @@
+#!/bin/sh
+msg=$(head -n1 "$1")
+case "$msg" in
+  Merge*|Revert*) exit 0;;
+esac
+re='^(feat|fix|test|refactor|docs|style|perf|chore|build)\((auth|teams|invites|events|registrations|waitlist|notifications|audit|reports|db|site)\)!?: .+[^.]$'
+echo "$msg" | grep -Eq "$re" || { echo "Неверный формат: тип(область): описание"; exit 1; }
+len=$(printf '%s' "$msg" | php -r 'echo mb_strlen(stream_get_contents(STDIN));')
+[ "$len" -le 72 ] || { echo "Первая строка длиннее 72 символов"; exit 1; }
