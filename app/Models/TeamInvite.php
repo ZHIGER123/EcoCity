@@ -50,4 +50,12 @@ class TeamInvite extends Model
             ->whereNull('revoked_at')
             ->whereColumn('used_count', '<', 'max_uses');
     }
+
+    /** Пригодность конкретного приглашения (двойная проверка после lockForUpdate). */
+    public function getStatusValidAttribute(): bool
+    {
+        return $this->expires_at->isFuture()
+            && $this->revoked_at === null
+            && $this->used_count < $this->max_uses;
+    }
 }

@@ -14,6 +14,11 @@ class LoginController extends Controller
 {
     public function show(): View
     {
+        // Возврат на страницу приглашения после входа (п. 6.6).
+        if (is_string($redirect = request()->query('redirect')) && str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//')) {
+            request()->session()->put('url.intended', $redirect);
+        }
+
         return view('auth.login');
     }
 

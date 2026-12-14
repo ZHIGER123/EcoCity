@@ -3,9 +3,6 @@
 namespace App\Services;
 
 use App\Enums\MembershipLeaveReason;
-use App\Enums\RegistrationStatus;
-use App\Models\Team;
-use App\Models\TeamInvite;
 use App\Models\TeamJoinRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +15,11 @@ use Illuminate\Support\Facades\DB;
  */
 class UserBlockService
 {
+    public function __construct(
+        private readonly TeamMembershipService $memberships,
+    ) {
+    }
+
     /**
      * Бросает UserBlockedException с сообщением-причиной, если блокировка запрещена.
      * Завершает активное членство, при необходимости расформировывает команду,
@@ -52,7 +54,7 @@ class UserBlockService
                     }
 
                     // Единственный участник — команда расформировывается (п. 5.5, п. 6.5).
-                    $this->dissolveTeam($team, $target);
+                    $this->memberships->dissolve($team);
                 } else {
                     // Исключение из команды по правилам выхода (п. 6.5).
                     $membership->forceFill([
@@ -84,40 +86,5 @@ class UserBlockService
             'is_blocked' => false,
             'block_reason' => null,
         ])->save();
-    }
-
-    /**
-     * Расформирование команды: снятие капитанства, завершение членств,
-     * отмена действующих регистраций, аннулирование заявок, отзыв приглашений.
-     * Отмена регистраций — по допустимым статусам раздела 8.
-     */
-    private function dissolveTeam(Team $team, User $captain): void
-    {
-        $team->activeMemberships()
-            ->get()
-            ->each(fn ($m) => $m->forceFill([
-                'left_at' => now(),
-                'leave_reason' => MembershipLeaveReason::TeamDissolved,
-            ])->save());
-
-        // Регистрации, которые ещё можно отменить (не в завершённой/отменённой истории).
-        $team->registrations()
-            ->whereIn('status', [RegistrationStatus::Confirmed->value, RegistrationStatus::Waitlist->value])
-            ->whereHas('event', fn ($q) => $q->whereIn('status', [\App\Enums\EventStatus::Draft->value, \App\Enums\EventStatus::RegistrationOpen->value, \App\Enums\EventStatus::RegistrationClosed->value]))
-            ->update(['status' => RegistrationStatus::CancelledByTeam->value]);
-
-        TeamJoinRequest::query()
-            ->where('team_id', $team->id)
-            ->where('status', \App\Enums\TeamJoinRequestStatus::Pending->value)
-            ->update(['status' => \App\Enums\TeamJoinRequestStatus::Annulled->value]);
-
-        TeamInvite::query()
-            ->where('team_id', $team->id)
-            ->whereNull('revoked_at')
-            ->update(['revoked_at' => now()]);
-
-        // captain_id остаётся заполненным (столбец NOT NULL): у расформированной
-        // команды сохраняется последний капитан, признак is_dissolved — главная метка.
-        $team->forceFill(['is_dissolved' => true])->save();
     }
 }

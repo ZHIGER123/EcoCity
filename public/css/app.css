@@ -151,3 +151,135 @@ a {
         font-weight: 700;
     }
 }
+
+/* --- Модуль C: команды --- */
+
+.form-success,
+.form-warning {
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: #e7f5ec;
+    color: var(--color-primary-dark);
+}
+
+.form-warning {
+    background: #fdf3e0;
+    color: #8a5a00;
+}
+
+.form-error {
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: #fdeaea;
+    color: var(--color-danger);
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+    padding: 12px;
+    margin-bottom: 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.filter-bar .form-field {
+    flex: 1 1 160px;
+}
+
+.filter-bar button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--color-primary);
+    color: #fff;
+    cursor: pointer;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 560px;
+    padding: 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.form-hint {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.form button[type="submit"] {
+    align-self: flex-start;
+    padding: 8px 16px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--color-primary);
+    color: #fff;
+    cursor: pointer;
+}
+
+.button {
+    display: inline-block;
+    padding: 8px 16px;
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-primary-dark);
+    text-decoration: none;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.table-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table-wrap th,
+.table-wrap td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.inline-form {
+    display: inline-block;
+}
+
+.inline-form button,
+section form button[type="submit"] {
+    padding: 6px 12px;
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-primary-dark);
+    cursor: pointer;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+

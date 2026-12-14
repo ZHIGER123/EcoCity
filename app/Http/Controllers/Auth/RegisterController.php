@@ -14,6 +14,12 @@ class RegisterController extends Controller
 {
     public function show(): View
     {
+        // Возврат на страницу приглашения после регистрации (п. 6.6):
+        // локальный путь из ?redirect= запоминается как intended.
+        if (is_string($redirect = request()->query('redirect')) && str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//')) {
+            request()->session()->put('url.intended', $redirect);
+        }
+
         return view('auth.register');
     }
 

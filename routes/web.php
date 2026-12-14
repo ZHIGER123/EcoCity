@@ -5,7 +5,12 @@ use App\Http\Controllers\Admin\VolunteerApplicationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\InvitePageController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamInviteController;
+use App\Http\Controllers\TeamJoinRequestController;
+use App\Http\Controllers\TeamMembershipController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -35,6 +40,43 @@ Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (
     Route::get('/profile/password', [ProfileController::class, 'passwordForm'])->name('profile.password');
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 });
+
+// --- Модуль C. Команды, заявки, приглашения (п. 6) ---
+
+Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (): void {
+    Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
+    Route::get('/teams/new', [TeamController::class, 'create'])->name('teams.create');
+    Route::post('/teams/new', [TeamController::class, 'store'])->name('teams.store');
+
+    Route::get('/teams/{team}', [TeamController::class, 'show'])->name('teams.show');
+
+    // Только капитан (TeamPolicy::update).
+    Route::get('/teams/{team}/edit', [TeamController::class, 'edit'])->name('teams.edit');
+    Route::post('/teams/{team}/edit', [TeamController::class, 'update'])->name('teams.update');
+
+    // Заявки на вступление.
+    Route::post('/teams/{team}/join-requests', [TeamJoinRequestController::class, 'store'])->name('teams.join-requests.store');
+    Route::post('/join-requests/{join_request}/withdraw', [TeamJoinRequestController::class, 'withdraw'])->name('join-requests.withdraw');
+    Route::post('/join-requests/{join_request}/approve', [TeamJoinRequestController::class, 'approve'])->name('join-requests.approve');
+    Route::post('/join-requests/{join_request}/reject', [TeamJoinRequestController::class, 'reject'])->name('join-requests.reject');
+
+    // Членство: выход, исключение, передача капитанства.
+    Route::post('/teams/{team}/leave', [TeamMembershipController::class, 'leave'])->name('teams.leave');
+    Route::post('/teams/{team}/members/{member}/remove', [TeamMembershipController::class, 'remove'])->name('teams.members.remove');
+    Route::post('/teams/{team}/transfer-captaincy', [TeamMembershipController::class, 'transferCaptaincy'])->name('teams.transfer-captaincy');
+
+    // Приглашения.
+    Route::get('/teams/{team}/invites', [TeamInviteController::class, 'index'])->name('teams.invites.index');
+    Route::post('/teams/{team}/invites', [TeamInviteController::class, 'store'])->name('teams.invites.store');
+    Route::post('/invites/{invite}/revoke', [TeamInviteController::class, 'revoke'])->name('invites.revoke');
+});
+
+// Страница приглашения доступна гостю: после входа/регистрации
+// пользователь возвращается сюда и подтверждает вступление POST-запросом.
+Route::get('/invite/{token}', [InvitePageController::class, 'show'])->name('invite.show');
+Route::post('/invite/{token}/join', [InvitePageController::class, 'join'])
+    ->middleware(['auth', 'not-blocked', 'password-changed'])
+    ->name('invite.join');
 
 // --- Модуль B. Администрирование (п. 5.4, 5.5) ---
 
