@@ -1,0 +1,111 @@
+/*
+ * EcoCity — базовые стили.
+ * Собственный CSS3 без фреймворков: переменные, раскладка, шапка, подвал.
+ * Расширяется по мере реализации модулей A–I.
+ */
+:root {
+    --color-bg: #f6f8f6;
+    --color-surface: #ffffff;
+    --color-text: #1c2b22;
+    --color-muted: #5c6f63;
+    --color-primary: #1d7a3e;
+    --color-primary-dark: #145a2d;
+    --color-border: #d7e0d9;
+    --color-danger: #b3261e;
+    --radius: 8px;
+    --container: 1200px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-text);
+    background: var(--color-bg);
+}
+
+.container {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 0 16px;
+}
+
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--color-primary);
+    color: #fff;
+    padding: 8px 16px;
+    z-index: 100;
+}
+
+.skip-link:focus {
+    left: 8px;
+    top: 8px;
+}
+
+.site-header {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 56px;
+    flex-wrap: wrap;
+    padding: 8px 0;
+}
+
+.site-nav a {
+    color: var(--color-text);
+    text-decoration: none;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+}
+
+.site-nav a:hover {
+    background: var(--color-bg);
+}
+
+.site-nav a[aria-current="page"] {
+    color: var(--color-primary-dark);
+    font-weight: 700;
+}
+
+.brand {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--color-primary-dark) !important;
+}
+
+.site-main {
+    padding: 24px 0 48px;
+}
+
+.site-footer {
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    padding: 16px 0;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+a {
+    color: var(--color-primary);
+}
+
+@media (max-width: 767px) {
+    .site-nav {
+        gap: 8px;
+    }
+}
