@@ -1,0 +1,6 @@
+#!/bin/sh
+while read lref lsha rref rsha; do
+  case "$rref" in
+    refs/heads/main|refs/heads/develop) (cd ecocity && php artisan test) || exit 1;;
+  esac
+done

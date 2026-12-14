@@ -1,0 +1,21 @@
+#!/bin/sh
+fail=0
+for f in $(git diff --cached --name-only --diff-filter=ACM); do
+  case "$f" in
+    *.env.example) ;;
+    *.env|*.env.*) echo "$f: .env коммитить нельзя"; fail=1;;
+  esac
+  size=$(git cat-file -s ":$f")
+  [ "$size" -gt 1048576 ] && { echo "$f: больше 1 МБ"; fail=1; }
+  case "$f" in
+    *.php)
+      git show ":$f" | php -l >/dev/null || { echo "$f: ошибка синтаксиса"; fail=1; }
+      hit=$(git show ":$f" | grep -nE '(^|[^A-Za-z0-9_>:])(dd|dump|var_dump|ray)\(')
+      [ -n "$hit" ] && { echo "$f: $hit"; fail=1; }
+      case "$f" in
+        *.blade.php) ;;
+        ecocity/*) git show ":$f" | (cd ecocity && vendor/bin/pint --test --stdin-filename="${f#ecocity/}" -) >/dev/null || { echo "$f: стиль (pint)"; fail=1; };;
+      esac;;
+  esac
+done
+exit $fail
