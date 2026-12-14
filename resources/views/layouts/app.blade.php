@@ -36,7 +36,7 @@
                         <a href="/profile" @if($current === 'profile') aria-current="page" @endif>Профиль</a>
                     @endauth
 
-                    @if($user !== null && $user->role === 'admin')
+                    @if($user?->isAdmin())
                         <a href="/applications" @if($current === 'applications') aria-current="page" @endif>
                             Заявки волонтёров
                             <span class="badge" data-counter="pending-applications">{{ $pendingApplications }}</span>
@@ -62,6 +62,13 @@
 
     <main id="main" class="site-main">
         <div class="container">
+            @if(session('success'))
+                <p class="form-success" role="status">{{ session('success') }}</p>
+            @endif
+            @if(session('error'))
+                <p class="form-error" role="alert">{{ session('error') }}</p>
+            @endif
+
             @yield('content')
         </div>
     </main>

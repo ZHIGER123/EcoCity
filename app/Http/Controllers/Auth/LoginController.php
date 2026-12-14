@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class LoginController extends Controller
+{
+    public function show(): View
+    {
+        return view('auth.login');
+    }
+
+    /**
+     * Вход по email и паролю с «Запомнить меня» (п. 5.2).
+     * Ограничение попыток — по паре «email + IP» (config/ecocity.php).
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $key = 'login:'.mb_strtolower(trim($credentials['email'])).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, (int) config('ecocity.login_max_attempts'))) {
+            throw ValidationException::withMessages([
+                'email' => __('messages.too_many_login_attempts', [
+                    'seconds' => (int) ceil(RateLimiter::availableIn($key)),
+                ]),
+            ]);
+        }
+
+        if (! Auth::attempt(['email' => mb_strtolower(trim($credentials['email']))] + ['password' => $credentials['password']], $request->boolean('remember'))) {
+            RateLimiter::hit($key, 60);
+
+            throw ValidationException::withMessages([
+                'email' => __('messages.invalid_credentials'),
+            ]);
+        }
+
+        // Заблокированный аккаунт не пускается (п. 5.2, сообщение — Приложение Б).
+        if (Auth::user()->is_blocked) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => __('messages.user_blocked'),
+            ]);
+        }
+
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
+
+        return redirect()->intended('/teams');
+    }
+}

@@ -28,5 +28,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Действие волонтёра/капитана: незаблокированный пользователь не-админ.
         Gate::define('volunteer', fn (User $user): bool => $user->role === UserRole::Volunteer && ! $user->is_blocked);
+
+        // Собственная пагинация без Tailwind-разметки (п. 2.2, 3.1).
+        \Illuminate\Pagination\Paginator::defaultView('pagination.default');
     }
 }
