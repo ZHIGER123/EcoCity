@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\UserBlockException;
+use App\Services\UserBlockedException;
 use App\Services\UserBlockService;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Builder;
@@ -59,7 +59,7 @@ class UserController extends Controller
                     $user->name,
                     Phone::format($user->phone),
                     $user->email,
-                    $user->team?->name ?? '',
+                    $user->activeTeam?->name ?? '',
                     $user->is_blocked ? 'Заблокирован' : 'Активен',
                     $user->created_at->format('d.m.Y H:i'),
                 ], ';');
@@ -74,13 +74,13 @@ class UserController extends Controller
     {
         $this->authorize('block', $user);
 
-        $validated = $request->validateWithBag('block', [
+        $validated = $request->validate([
             'reason' => ['required', 'string', 'min:10', 'max:500'],
         ]);
 
         try {
             $service->block($user, $validated['reason']);
-        } catch (UserBlockException $e) {
+        } catch (UserBlockedException $e) {
             return back()->with('error', $e->getMessage());
         }
 

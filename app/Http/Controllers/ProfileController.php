@@ -6,7 +6,6 @@ use App\Enums\EventStatus;
 use App\Enums\RegistrationStatus;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
-use App\Models\Event;
 use App\Models\RegistrationParticipant;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -79,17 +78,16 @@ class ProfileController extends Controller
      */
     private function myParticipants(User $user, EventStatus $status, bool $negated): \Illuminate\Support\Collection
     {
-        $query = RegistrationParticipant::query()
+        $participants = RegistrationParticipant::query()
             ->where('registration_participants.user_id', $user->id)
             ->whereHas('registration', fn ($q) => $q->where('status', RegistrationStatus::Confirmed))
             ->whereHas('registration.event', fn ($q) => $negated
                 ? $q->where('status', '!=', $status->value)
                 : $q->where('status', $status->value))
             ->with('registration.event.direction', 'attendanceMark')
-            ->orderBy(
-                Event::query()->select('starts_at')->whereColumn('events.id', 'event_registrations.event_id')
-            );
+            ->get();
 
-        return $query->get();
+        // Сортировка по началу мероприятия (после загрузки — без коррелирующих подзапросов).
+        return $participants->sortBy(fn ($p) => $p->registration->event->starts_at)->values();
     }
 }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -71,6 +72,19 @@ class User extends Authenticatable
         return $this->belongsToMany(Team::class, 'team_memberships')
             ->wherePivotNull('left_at')
             ->withPivot('joined_at');
+    }
+
+    /** Текущая команда как модель (не более одной — уникальный индекс активного членства). */
+    public function activeTeam(): HasOneThrough
+    {
+        return $this->hasOneThrough(
+            Team::class,
+            TeamMembership::class,
+            'user_id',
+            'id',
+            'id',
+            'team_id',
+        )->whereNull('team_memberships.left_at');
     }
 
     /** Команды, капитаном которых пользователь является. */

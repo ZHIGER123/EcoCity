@@ -116,9 +116,8 @@ class UserBlockService
             ->whereNull('revoked_at')
             ->update(['revoked_at' => now()]);
 
-        $team->forceFill([
-            'is_dissolved' => true,
-            'captain_id' => null,
-        ])->save();
+        // captain_id остаётся заполненным (столбец NOT NULL): у расформированной
+        // команды сохраняется последний капитан, признак is_dissolved — главная метка.
+        $team->forceFill(['is_dissolved' => true])->save();
     }
 }

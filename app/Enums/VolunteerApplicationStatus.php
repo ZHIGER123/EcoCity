@@ -8,6 +8,12 @@ enum VolunteerApplicationStatus: string
     case Approved = 'approved';
     case Rejected = 'rejected';
 
+    /** Значения enum для in_array-проверок в контроллерах. */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+
     public function label(): string
     {
         return match ($this) {

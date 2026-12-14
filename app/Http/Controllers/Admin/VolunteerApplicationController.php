@@ -58,7 +58,7 @@ class VolunteerApplicationController extends Controller
     {
         $this->authorize('administer', User::class);
 
-        $validated = $request->validateWithBag('reject', [
+        $validated = $request->validate([
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
         ]);
 
