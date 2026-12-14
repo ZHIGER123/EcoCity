@@ -1,0 +1,15 @@
+**/vendor/
+**/node_modules/
+**/.env
+**/.env.*
+!**/.env.example
+ecocity/storage/logs/*
+ecocity/storage/framework/**
+ecocity/storage/app/public/*
+!**/.gitignore
+ecocity/public/storage
+ecocity/public/build
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
