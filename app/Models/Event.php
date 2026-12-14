@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Event extends Model
 {
@@ -101,5 +102,66 @@ class Event extends Model
             $q->whereRaw('LOWER(title) LIKE ?', [$like])
                 ->orWhereRaw('LOWER(address) LIKE ?', [$like]);
         });
+    }
+
+    /**
+     * Занятые места по людям (п. 8.2): сумма размеров состава
+     * подтверждённых регистраций — одним агрегатом, без N+1.
+     */
+    public function scopeWithTakenSeats(Builder $query): Builder
+    {
+        return $query->withSum(
+            ['registrations as taken_seats' => fn (Builder $q): Builder => $q->confirmed()],
+            'team_size',
+        );
+    }
+
+    /** Фильтр «только со свободными местами» (п. 7.3) по агрегату taken_seats. */
+    public function scopeWithFreePlaces(Builder $query): Builder
+    {
+        return $query->havingRaw('(max_participants - COALESCE(taken_seats, 0)) > 0');
+    }
+
+    // --- Подсчёт мест (п. 8.2) ---
+
+    /** Занятые места для одного мероприятия (вне списков). */
+    public function takenSeats(): int
+    {
+        return (int) $this->registrations()
+            ->confirmed()
+            ->sum('team_size');
+    }
+
+    /** Свободные места = max(0, лимит − занятые) (п. 8.2). */
+    public function freeSeats(?int $takenSeats = null): int
+    {
+        $taken = $takenSeats ?? $this->takenSeats();
+
+        return max(0, $this->max_participants - $taken);
+    }
+
+    /**
+     * Изображение карточки: загруженное превью либо заглушка
+     * направления (п. 7.2) с общим запасным вариантом.
+     */
+    public function imageUrl(): string
+    {
+        if ($this->image_preview_path !== null) {
+            return Storage::disk('public')->url($this->image_preview_path);
+        }
+
+        $placeholder = $this->direction?->placeholder_path;
+
+        return $placeholder !== null && $placeholder !== ''
+            ? asset($placeholder)
+            : asset('images/directions/default.svg');
+    }
+
+    /** Полный размер (1200×675) для страницы мероприятия. */
+    public function fullImageUrl(): ?string
+    {
+        return $this->image_full_path !== null
+            ? Storage::disk('public')->url($this->image_full_path)
+            : null;
     }
 }
