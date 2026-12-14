@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -82,6 +83,12 @@ class User extends Authenticatable
     public function joinRequests(): HasMany
     {
         return $this->hasMany(TeamJoinRequest::class);
+    }
+
+    /** Заявка волонтёра этого пользователя (связь по email, п. 5.3). */
+    public function volunteerApplication(): HasOne
+    {
+        return $this->hasOne(VolunteerApplication::class, 'email', 'email');
     }
 
     /** Отметки присутствия, выставленные этим администратором (п. 8.6). */
