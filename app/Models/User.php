@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -14,36 +16,77 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
+     * Role, is_blocked и must_change_password никогда не приходят из запроса (п. 3.5):
+     * меняются только сервисами и сидерами.
      *
      * @var list<string>
      */
     protected $fillable = [
         'name',
         'email',
+        'phone',
         'password',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'role' => UserRole::class,
+            'is_blocked' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    // --- Связи ---
+
+    /** Полная история членства во всех командах (записи не удаляются, п. 6.5). */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(TeamMembership::class);
+    }
+
+    /** Активное членство (left_at IS NULL) — не более одного (уникальный индекс БД). */
+    public function activeMembership(): HasMany
+    {
+        return $this->memberships()->whereNull('left_at');
+    }
+
+    /** Команда, в которой пользователь состоит сейчас (или null). */
+    public function team(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'team_memberships')
+            ->wherePivotNull('left_at')
+            ->withPivot('joined_at');
+    }
+
+    /** Команды, капитаном которых пользователь является. */
+    public function captainedTeams(): HasMany
+    {
+        return $this->hasMany(Team::class, 'captain_id');
+    }
+
+    /** Заявки на вступление в команды. */
+    public function joinRequests(): HasMany
+    {
+        return $this->hasMany(TeamJoinRequest::class);
+    }
+
+    /** Отметки присутствия, выставленные этим администратором (п. 8.6). */
+    public function attendanceMarks(): HasMany
+    {
+        return $this->hasMany(AttendanceMark::class, 'marked_by');
     }
 }
