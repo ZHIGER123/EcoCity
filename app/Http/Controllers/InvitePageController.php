@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\TeamInvite;
 use App\Services\InvalidInviteException;
+use App\Services\MembershipException;
 use App\Services\TeamInviteService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,9 @@ class InvitePageController extends Controller
         } catch (InvalidInviteException $e) {
             // Одна и та же причина для всех случаев + 404 (п. 6.6).
             abort(404, __('messages.invalid_invite'));
+        } catch (MembershipException $e) {
+            // Правила членства и раздела 8.4: причина выводится, операция не выполняется (п. 6.6).
+            return redirect()->route('invite.show', $token)->with('error', $e->getMessage());
         }
 
         return redirect()->route('teams.show', $team)

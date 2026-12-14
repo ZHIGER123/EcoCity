@@ -116,9 +116,9 @@ class TeamMembershipService
                 $newCaptain->notify(new \App\Notifications\CaptainshipTransferred($team));
 
                 $team->activeMemberships()->with('user')->get()
-                    ->each(fn (TeamMembership $m) => $m->user?->notify(
-                        new \App\Notifications\CaptainshipTransferred($team, is_new_captain: false),
-                    ));
+                    ->each(fn (TeamMembership $m) => $m->user_id !== $newCaptain->id
+                        ? $m->user?->notify(new \App\Notifications\CaptainshipTransferred($team, isNewCaptain: false))
+                        : null);
             });
         });
     }
@@ -149,7 +149,10 @@ class TeamMembershipService
         \App\Models\TeamJoinRequest::query()
             ->where('team_id', $team->id)
             ->where('status', \App\Enums\TeamJoinRequestStatus::Pending->value)
-            ->update(['status' => \App\Enums\TeamJoinRequestStatus::Annulled->value]);
+            ->update([
+                'status' => \App\Enums\TeamJoinRequestStatus::Annulled->value,
+                'decided_at' => now(),
+            ]);
 
         \App\Models\TeamInvite::query()
             ->where('team_id', $team->id)

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\TeamJoinRequestStatus;
 use App\Models\Team;
 use App\Models\TeamJoinRequest;
+use App\Models\TeamMembership;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -157,7 +158,7 @@ class TeamJoinRequestService
                 ->where('user_id', $user->id)
                 ->where('id', '!=', $joinRequest->id)
                 ->where('status', TeamJoinRequestStatus::Pending->value)
-                ->update(['status' => TeamJoinRequestStatus::Annulled->value]);
+                ->update(['status' => TeamJoinRequestStatus::Annulled->value, 'decided_at' => now()]);
 
             // Уведомление автору заявки — после фиксации транзакции (п. 9.1).
             DB::afterCommit(fn () => $user->notify(

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Team;
 use App\Models\TeamJoinRequest;
 use App\Services\JoinRequestException;
+use App\Services\MembershipException;
 use App\Services\TeamJoinRequestService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class TeamJoinRequestController extends Controller
 
         try {
             $service->approve($joinRequest, $request->user());
-        } catch (JoinRequestException $e) {
+        } catch (JoinRequestException | MembershipException $e) {
             return redirect()->route('teams.show', $joinRequest->team)->with('error', $e->getMessage());
         }
 

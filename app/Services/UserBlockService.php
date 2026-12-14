@@ -68,7 +68,10 @@ class UserBlockService
             TeamJoinRequest::query()
                 ->where('user_id', $target->id)
                 ->where('status', \App\Enums\TeamJoinRequestStatus::Pending->value)
-                ->update(['status' => \App\Enums\TeamJoinRequestStatus::Annulled->value]);
+                ->update([
+                    'status' => \App\Enums\TeamJoinRequestStatus::Annulled->value,
+                    'decided_at' => now(),
+                ]);
 
             $target->forceFill([
                 'is_blocked' => true,

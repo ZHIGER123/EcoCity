@@ -112,7 +112,10 @@ class TeamInviteService
             \App\Models\TeamJoinRequest::query()
                 ->where('user_id', $user->id)
                 ->where('status', \App\Enums\TeamJoinRequestStatus::Pending->value)
-                ->update(['status' => \App\Enums\TeamJoinRequestStatus::Annulled->value]);
+                ->update([
+                    'status' => \App\Enums\TeamJoinRequestStatus::Annulled->value,
+                    'decided_at' => now(),
+                ]);
 
             return $team;
         });
