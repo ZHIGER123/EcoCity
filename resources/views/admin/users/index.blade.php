@@ -78,8 +78,8 @@
                     <td>{{ \App\Support\Phone::format($row->phone) }}</td>
                     <td>{{ $row->email }}</td>
                     <td>
-                        @if($row->team)
-                            {{ $row->team->name }}
+                        @if($row->activeTeam)
+                            {{ $row->activeTeam->name }}
                         @elseif($row->captainedTeams->isNotEmpty())
                             {{ $row->captainedTeams->first()->name }} <span class="badge">Капитан</span>
                         @else
