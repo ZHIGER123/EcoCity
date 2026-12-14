@@ -104,8 +104,50 @@ a {
     color: var(--color-primary);
 }
 
+.badge {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--color-danger);
+    color: #fff;
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+.site-nav button {
+    background: none;
+    border: none;
+    font: inherit;
+    color: var(--color-text);
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.site-nav button:hover {
+    background: var(--color-bg);
+}
+
+.mobile-menu summary {
+    display: none;
+    cursor: pointer;
+    padding: 8px 0;
+}
+
+.error-code {
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    margin: 0;
+}
+
 @media (max-width: 767px) {
     .site-nav {
         gap: 8px;
+    }
+
+    .mobile-menu summary {
+        display: block;
+        font-weight: 700;
     }
 }

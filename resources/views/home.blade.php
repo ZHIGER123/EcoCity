@@ -1,11 +1,10 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('ЭкоГород') }}</title>
-</head>
-<body>
-    <h1>ЭкоГород</h1>
-</body>
-</html>
+@extends('layouts.app')
+
+@section('title', 'EcoCity — волонтёрские экомероприятия')
+
+@section('content')
+    <h1>EcoCity — волонтёрские экомероприятия</h1>
+    <p>Платформа для совместной заботы о городе: команды волонтёров, экомероприятия,
+        лист ожидания и учёт участия. Контент главной страницы наполняется
+        в модуле A.</p>
+@endsection
