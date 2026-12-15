@@ -33,7 +33,7 @@
 
     <header class="site-header">
         <div class="container">
-            <details class="mobile-menu">
+            <details class="mobile-menu" open>
                 <summary aria-label="Открыть меню">Меню</summary>
                 <nav class="site-nav" aria-label="Основная навигация">
                     <a class="brand" href="/">EcoCity</a>
