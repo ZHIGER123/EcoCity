@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\EventAttendanceController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Admin\EventRegistrationController;
 use App\Http\Controllers\Admin\EventStatusController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VolunteerApplicationController;
 use App\Http\Controllers\Auth\LoginController;
@@ -152,4 +153,12 @@ Route::middleware(['auth', 'not-blocked', 'password-changed', 'can:administer,Ap
 
         // Журнал аудита — только чтение (п. 9.3).
         Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
+
+        // --- Модуль G. Отчёты и экспорт (п. 10) ---
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+
+        // Порядок важен: маршрут с суффиксом .csv до маршрута со страницей мероприятия.
+        Route::get('/reports/events/{event}.csv', [ReportController::class, 'eventCsv'])->name('reports.event.csv');
+        Route::get('/reports/events/{event}', [ReportController::class, 'event'])->name('reports.event');
     });

@@ -17,4 +17,7 @@ return [
     'login_max_attempts' => 5,
 
     'stats_cache_minutes' => 10,
+
+    // Топ волонтёров в отчётах (п. 10).
+    'reports_top_count' => 10,
 ];
