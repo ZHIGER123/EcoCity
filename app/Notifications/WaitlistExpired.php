@@ -17,8 +17,7 @@ class WaitlistExpired extends Notification
     public function __construct(
         public readonly Event $event,
         public readonly string $teamName,
-    ) {
-    }
+    ) {}
 
     public function via(object $notifiable): array
     {

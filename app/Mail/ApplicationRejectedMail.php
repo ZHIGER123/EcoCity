@@ -17,8 +17,7 @@ class ApplicationRejectedMail extends Mailable
     public function __construct(
         public readonly VolunteerApplication $application,
         public readonly string $reason,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

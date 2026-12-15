@@ -17,8 +17,7 @@ class EventCancelled extends Notification
     public function __construct(
         public readonly Event $event,
         public readonly string $reason,
-    ) {
-    }
+    ) {}
 
     public function via(object $notifiable): array
     {

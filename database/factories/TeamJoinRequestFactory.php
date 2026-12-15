@@ -4,11 +4,12 @@ namespace Database\Factories;
 
 use App\Enums\TeamJoinRequestStatus;
 use App\Models\Team;
+use App\Models\TeamJoinRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<\App\Models\TeamJoinRequest>
+ * @extends Factory<TeamJoinRequest>
  */
 class TeamJoinRequestFactory extends Factory
 {

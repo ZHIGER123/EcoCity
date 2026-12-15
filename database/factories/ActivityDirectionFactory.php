@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\ActivityDirection;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<\App\Models\ActivityDirection>
+ * @extends Factory<ActivityDirection>
  */
 class ActivityDirectionFactory extends Factory
 {

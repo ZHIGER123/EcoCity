@@ -17,8 +17,7 @@ class TemporaryPasswordMail extends Mailable
     public function __construct(
         public readonly User $user,
         public readonly string $temporaryPassword,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

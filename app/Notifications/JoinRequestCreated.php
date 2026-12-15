@@ -15,8 +15,7 @@ class JoinRequestCreated extends Notification
     public function __construct(
         public readonly User $applicant,
         public readonly Team $team,
-    ) {
-    }
+    ) {}
 
     /** Уведомления — в БД (канал database, п. 9). */
     public function via(object $notifiable): array

@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** Таблица пользователей, экспорт CSV и блокировка (п. 5.5). */
@@ -203,7 +204,7 @@ class UsersTest extends TestCase
         $target = User::factory()->create();
 
         // Активная сессия заблокированного пользователя.
-        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+        DB::table('sessions')->insert([
             'id' => 'blocked-user-session-000000000000000000000000',
             'user_id' => $target->id,
             'ip_address' => '127.0.0.1',
@@ -216,6 +217,6 @@ class UsersTest extends TestCase
             'reason' => 'Причина блокировки для сессии',
         ]);
 
-        $this->assertNull(\Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $target->id)->first());
+        $this->assertNull(DB::table('sessions')->where('user_id', $target->id)->first());
     }
 }

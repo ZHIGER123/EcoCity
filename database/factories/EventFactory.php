@@ -4,10 +4,12 @@ namespace Database\Factories;
 
 use App\Enums\EventStatus;
 use App\Models\ActivityDirection;
+use App\Models\Event;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<\App\Models\Event>
+ * @extends Factory<Event>
  */
 class EventFactory extends Factory
 {
@@ -51,7 +53,7 @@ class EventFactory extends Factory
      * вместе с началом, чтобы не нарушать CHECK-ограничения БД
      * (ends_at > starts_at, длительность ≤ 12 ч, окно регистрации до начала).
      */
-    public function heldAt(\Carbon\CarbonInterface $startsAt, int $durationHours = 3): static
+    public function heldAt(CarbonInterface $startsAt, int $durationHours = 3): static
     {
         return $this->state([
             'starts_at' => $startsAt,

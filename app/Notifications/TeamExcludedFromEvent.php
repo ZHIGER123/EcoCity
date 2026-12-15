@@ -19,8 +19,7 @@ class TeamExcludedFromEvent extends Notification
         public readonly Event $event,
         public readonly Team $team,
         public readonly string $reason,
-    ) {
-    }
+    ) {}
 
     public function via(object $notifiable): array
     {

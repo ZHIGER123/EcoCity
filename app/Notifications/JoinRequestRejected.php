@@ -14,8 +14,7 @@ class JoinRequestRejected extends Notification
     public function __construct(
         public readonly Team $team,
         public readonly ?string $comment,
-    ) {
-    }
+    ) {}
 
     public function via(object $notifiable): array
     {

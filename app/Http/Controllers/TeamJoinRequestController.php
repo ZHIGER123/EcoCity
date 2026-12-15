@@ -51,7 +51,7 @@ class TeamJoinRequestController extends Controller
 
         try {
             $service->approve($joinRequest, $request->user());
-        } catch (JoinRequestException | MembershipException $e) {
+        } catch (JoinRequestException|MembershipException $e) {
             return redirect()->route('teams.show', $joinRequest->team)->with('error', $e->getMessage());
         }
 

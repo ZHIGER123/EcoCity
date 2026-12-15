@@ -4,6 +4,7 @@ namespace Tests\Feature\Teams;
 
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -59,7 +60,7 @@ class TeamCreateTest extends TestCase
     {
         Team::factory()->create(['name' => 'Зелёный патруль']);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         Team::create([
             'name' => 'зелёный патруль',

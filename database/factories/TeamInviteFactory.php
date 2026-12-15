@@ -3,11 +3,12 @@
 namespace Database\Factories;
 
 use App\Models\Team;
+use App\Models\TeamInvite;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<\App\Models\TeamInvite>
+ * @extends Factory<TeamInvite>
  */
 class TeamInviteFactory extends Factory
 {

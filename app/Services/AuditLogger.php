@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Request;
 
@@ -20,7 +21,7 @@ class AuditLogger
         ?array $oldValues = null,
         ?array $newValues = null,
     ): void {
-        \App\Models\AuditLog::create([
+        AuditLog::create([
             'actor_id' => $actor?->id,
             // Планировщик и системные переходы пишутся как «Система» (п. 7.5).
             'actor_name' => $actor?->name ?? __('messages.audit_system'),

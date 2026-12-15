@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RegistrationStatus;
+use App\Enums\TeamJoinRequestStatus;
 use App\Http\Requests\StoreTeamRequest;
 use App\Http\Requests\UpdateTeamRequest;
 use App\Models\Team;
@@ -33,7 +35,7 @@ class TeamController extends Controller
                 'activeMemberships as members_count',
                 // Мероприятия с подтверждённой регистрацией (п. 6.1).
                 'registrations as confirmed_registrations_count' => fn (Builder $q) => $q
-                    ->where('status', \App\Enums\RegistrationStatus::Confirmed->value),
+                    ->where('status', RegistrationStatus::Confirmed->value),
             ]);
 
         // Расформированные по умолчанию скрыты; админ включает их фильтром.
@@ -90,17 +92,17 @@ class TeamController extends Controller
 
         if (! $user->isAdmin()) {
             $registrationsQuery->whereNotIn('status', [
-                \App\Enums\RegistrationStatus::CancelledByTeam->value,
-                \App\Enums\RegistrationStatus::ExcludedByAdmin->value,
-                \App\Enums\RegistrationStatus::CancelledByEvent->value,
-                \App\Enums\RegistrationStatus::WaitlistExpired->value,
+                RegistrationStatus::CancelledByTeam->value,
+                RegistrationStatus::ExcludedByAdmin->value,
+                RegistrationStatus::CancelledByEvent->value,
+                RegistrationStatus::WaitlistExpired->value,
             ]);
         }
 
         // Своя заявка в эту команду (для блока «Подать заявку»/«Отозвать»).
         $myJoinRequest = $team->joinRequests()
             ->where('user_id', $user->id)
-            ->whereIn('status', [\App\Enums\TeamJoinRequestStatus::Pending->value])
+            ->whereIn('status', [TeamJoinRequestStatus::Pending->value])
             ->first();
 
         // Заявки на рассмотрение — видны капитану и админу (п. 6.2, 6.4).

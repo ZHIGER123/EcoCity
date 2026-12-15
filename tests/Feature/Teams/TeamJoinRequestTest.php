@@ -7,8 +7,10 @@ use App\Enums\RegistrationStatus;
 use App\Enums\TeamJoinRequestStatus;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\RegistrationParticipant;
 use App\Models\Team;
 use App\Models\TeamJoinRequest;
+use App\Models\TeamMembership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -138,7 +140,7 @@ class TeamJoinRequestTest extends TestCase
         // Наполняем команду до лимита (капитан уже участник).
         for ($i = 1; $i < $max; $i++) {
             $member = User::factory()->create();
-            \App\Models\TeamMembership::create([
+            TeamMembership::create([
                 'user_id' => $member->id,
                 'team_id' => $team->id,
                 'joined_at' => now(),
@@ -187,7 +189,7 @@ class TeamJoinRequestTest extends TestCase
 
         for ($i = 1; $i < $max; $i++) {
             $member = User::factory()->create();
-            \App\Models\TeamMembership::create([
+            TeamMembership::create([
                 'user_id' => $member->id,
                 'team_id' => $team->id,
                 'joined_at' => now(),
@@ -226,7 +228,7 @@ class TeamJoinRequestTest extends TestCase
             'team_size' => 1,
         ]);
         foreach ($team->activeMemberships()->get() as $membership) {
-            \App\Models\RegistrationParticipant::create([
+            RegistrationParticipant::create([
                 'registration_id' => $registration->id,
                 'user_id' => $membership->user_id,
             ]);
@@ -246,7 +248,7 @@ class TeamJoinRequestTest extends TestCase
             $joinRequest->fresh()->status->value,
         );
         $this->assertFalse($applicant->activeMembership()->exists());
-        $this->assertSame(0, \App\Models\RegistrationParticipant::query()
+        $this->assertSame(0, RegistrationParticipant::query()
             ->where('user_id', $applicant->id)
             ->count());
     }

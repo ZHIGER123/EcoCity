@@ -16,8 +16,7 @@ class CaptainshipTransferred extends Notification
     public function __construct(
         public readonly Team $team,
         public readonly bool $isNewCaptain = true,
-    ) {
-    }
+    ) {}
 
     public function via(object $notifiable): array
     {

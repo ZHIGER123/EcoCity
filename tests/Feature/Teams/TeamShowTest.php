@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Teams;
 
+use App\Enums\MembershipLeaveReason;
 use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
@@ -76,7 +77,7 @@ class TeamShowTest extends TestCase
         $team = Team::factory()->create();
         $former = User::factory()->create(['name' => 'Бывший Участник']);
         TeamMembership::factory()->forUser($former)->forTeam($team)
-            ->left(\App\Enums\MembershipLeaveReason::Voluntary)
+            ->left(MembershipLeaveReason::Voluntary)
             ->create();
         $admin = User::factory()->admin()->create();
 
@@ -92,7 +93,7 @@ class TeamShowTest extends TestCase
         $team = Team::factory()->create();
         $former = User::factory()->create();
         TeamMembership::factory()->forUser($former)->forTeam($team)
-            ->left(\App\Enums\MembershipLeaveReason::Voluntary)
+            ->left(MembershipLeaveReason::Voluntary)
             ->create();
 
         $this->actingAs($team->captain)->get('/teams/'.$team->id)

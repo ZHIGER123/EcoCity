@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateProfileRequest;
 use App\Models\RegistrationParticipant;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -76,7 +77,7 @@ class ProfileController extends Controller
      * присутствия; вступивший после закрытия регистрации в снимок не попадает
      * и в истории не отображается (п. 5.3, п. 8.5).
      */
-    private function myParticipants(User $user, EventStatus $status, bool $negated): \Illuminate\Support\Collection
+    private function myParticipants(User $user, EventStatus $status, bool $negated): Collection
     {
         $participants = RegistrationParticipant::query()
             ->where('registration_participants.user_id', $user->id)

@@ -13,8 +13,7 @@ class MemberRemoved extends Notification
 
     public function __construct(
         public readonly Team $team,
-    ) {
-    }
+    ) {}
 
     public function via(object $notifiable): array
     {

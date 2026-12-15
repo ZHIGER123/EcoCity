@@ -14,9 +14,7 @@ class EventDetailsChanged extends Notification
 {
     use Queueable;
 
-    public function __construct(public readonly Event $event)
-    {
-    }
+    public function __construct(public readonly Event $event) {}
 
     public function via(object $notifiable): array
     {
