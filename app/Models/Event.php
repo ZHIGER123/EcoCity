@@ -166,4 +166,16 @@ class Event extends Model
             ? Storage::disk('public')->url($this->image_full_path)
             : null;
     }
+
+    /**
+     * Занятые места по ЛЮДЯМ — участникам снимков подтверждённых
+     * регистраций (п. 8.2). Авторитетный подсчёт для транзакций
+     * регистрации; для списков используется агрегат withTakenSeats().
+     */
+    public function occupiedSeatsByPeople(): int
+    {
+        return RegistrationParticipant::query()
+            ->whereIn('registration_id', $this->registrations()->confirmed()->select('id'))
+            ->count();
+    }
 }

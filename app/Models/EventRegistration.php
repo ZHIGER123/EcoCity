@@ -69,4 +69,23 @@ class EventRegistration extends Model
         return $query->where('status', RegistrationStatus::Waitlist->value)
             ->orderBy('waitlisted_at');
     }
+
+    /**
+     * Снимок состава (п. 8.5): заменяет участников регистрации текущим
+     * составом команды. Пока регистрация открыта — синхронизируется;
+     * при закрытии фиксируется и далее не меняется.
+     */
+    public function syncParticipants(Team $team): void
+    {
+        $members = $team->activeMemberships()->get(['user_id', 'joined_at']);
+
+        $this->participants()->delete();
+
+        $this->participants()->createMany(
+            $members->map(fn (TeamMembership $membership): array => [
+                'user_id' => $membership->user_id,
+                'joined_team_at' => $membership->joined_at,
+            ])->all(),
+        );
+    }
 }
