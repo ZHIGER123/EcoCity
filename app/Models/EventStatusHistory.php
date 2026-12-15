@@ -10,6 +10,9 @@ class EventStatusHistory extends Model
 {
     public const UPDATED_AT = null;
 
+    // Таблица в схеме — единственное число (event_status_history).
+    protected $table = 'event_status_history';
+
     protected $fillable = [
         'event_id',
         'from_status',

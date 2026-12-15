@@ -87,14 +87,19 @@ class EventImageService
             ob_start();
 
             if (! imagewebp($cropped, null, self::WEBP_QUALITY)) {
+                ob_end_clean();
+
                 throw new \RuntimeException('Не удалось сохранить WebP-изображение.');
             }
 
-            Storage::disk(self::DISK)->put($path, (string) ob_get_clean(), [
+            // ob_get_clean завершает буфер единожды; повторной
+            // очистки в finally быть не должно.
+            $binary = ob_get_clean();
+
+            Storage::disk(self::DISK)->put($path, $binary, [
                 'visibility' => 'public',
             ]);
         } finally {
-            ob_end_clean();
             imagedestroy($cropped);
         }
 

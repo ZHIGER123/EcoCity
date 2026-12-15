@@ -9,8 +9,13 @@ use App\Models\User;
 class EventPolicy
 {
     /** Черновик видит только администратор, остальные — 404 (п. 7.5). */
-    public function view(User $user, Event $event): bool
+    public function view(?User $user, Event $event): bool
     {
+        // Гость: черновик скрыт, остальные статусы открыты.
+        if ($user === null) {
+            return $event->status !== EventStatus::Draft;
+        }
+
         return $event->status !== EventStatus::Draft || $user->isAdmin();
     }
 

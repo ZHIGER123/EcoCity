@@ -81,8 +81,9 @@ class EventController extends Controller
 
     public function show(Event $event): View
     {
-        // Черновик видит только администратор, остальные — 404 (п. 7.5).
-        $this->authorize('view', $event);
+        // Черновик видит только администратор, остальные — 404 (п. 7.5);
+        // запрет маскируется под отсутствие страницы, а не как отказ в доступе.
+        abort_unless($event->status !== EventStatus::Draft || auth()->user()?->isAdmin(), 404);
 
         // Действующие и все регистрации с составами — фиксированный
         // набор запросов, без N+1 (п. 7.4).
@@ -144,16 +145,16 @@ class EventController extends Controller
     private function applySort(Builder $query, string $sort): void
     {
         match ($sort) {
-            // По дате: ближайшие предстоящие сначала, затем прошедшие
-            // в обратном порядке (п. 7.3).
-            'date' => $query->orderByRaw(
-                'CASE WHEN starts_at >= NOW() THEN UNIX_TIMESTAMP(starts_at) ELSE -UNIX_TIMESTAMP(starts_at) END ASC',
-            ),
             // По количеству свободных мест: сначала самые свободные.
             'free_seats' => $query->orderByRaw('(max_participants - COALESCE(taken_seats, 0)) DESC, starts_at ASC'),
-            default => $query->orderByRaw(
-                'CASE WHEN starts_at >= NOW() THEN UNIX_TIMESTAMP(starts_at) ELSE -UNIX_TIMESTAMP(starts_at) END ASC',
-            ),
+            // По дате (по умолчанию): ближайшие предстоящие сначала, затем
+            // прошедшие в обратном порядке (п. 7.3). Три члена сортировки:
+            // флаг группы, дата внутри предстоящих (ASC) и дата внутри
+            // прошедших (DESC — NULL-даты равны, решает третий член).
+            default => $query
+                ->orderByRaw('CASE WHEN starts_at >= NOW() THEN 0 ELSE 1 END ASC')
+                ->orderByRaw('CASE WHEN starts_at >= NOW() THEN starts_at END ASC')
+                ->orderByRaw('starts_at DESC'),
         };
     }
 }

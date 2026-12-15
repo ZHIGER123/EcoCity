@@ -22,9 +22,10 @@ class ChangeEventStatusRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::enum(EventStatus::class)],
-            // Причина отмены обязательна при переводе в «Отменено» (п. 7.1);
-            // требование «при статусе» проверяет правило below / сервис.
-            'cancel_reason' => ['required_if:status,'.EventStatus::Cancelled->value, 'nullable', 'string', 'min:10', 'max:1000'],
+            // Причина отмены обязательна для перехода в «Отменено» (п. 7.1) —
+            // требование проверяет EventStatusService: проверка перехода
+            // должна выигрывать у проверки формы, как того требует Приложение Б.
+            'cancel_reason' => ['nullable', 'string', 'min:10', 'max:1000'],
             'comment' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -32,7 +33,7 @@ class ChangeEventStatusRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'cancel_reason.required_if' => __('validation.reason_min', ['min' => 10]),
+            'cancel_reason.min' => __('validation.reason_min', ['min' => 10]),
         ];
     }
 }

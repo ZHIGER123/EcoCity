@@ -8,6 +8,9 @@ class AuditLog extends Model
 {
     public const UPDATED_AT = null;
 
+    // Таблица в схеме — единственное число (audit_log).
+    protected $table = 'audit_log';
+
     protected $fillable = [
         'actor_id',
         'actor_name',
