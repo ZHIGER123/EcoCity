@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\EventStatus;
 use App\Enums\RegistrationStatus;
+use App\Mail\EventCancelledMail;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\EventStatusHistory;
@@ -12,6 +13,7 @@ use App\Notifications\EventCancelled;
 use App\Notifications\TeamExcludedFromEvent;
 use App\Notifications\WaitlistExpired;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -200,14 +202,23 @@ class EventStatusService
 
     private function notifyCancellation(Event $event, string $reason): void
     {
-        // Все участники команд, у которых была действующая регистрация (п. 9.1).
+        // Все участники команд, у которых была действующая регистрация (п. 9.1);
+        // письма об отмене — через очередь (п. 9.2).
         $event->registrations()
             ->where('status', RegistrationStatus::CancelledByEvent->value)
             ->with('team.activeMemberships.user')
             ->get()
             ->each(fn (EventRegistration $registration) => $registration->team?->activeMemberships
-                ->each(fn ($membership) => $membership->user?->notify(
-                    new EventCancelled($event, $reason),
-                )));
+                ->each(function ($membership) use ($event, $reason): void {
+                    $user = $membership->user;
+
+                    if ($user === null) {
+                        return;
+                    }
+
+                    $user->notify(new EventCancelled($event, $reason));
+
+                    Mail::to($user->email)->queue(new EventCancelledMail($event, $reason, $user->name));
+                }));
     }
 }
