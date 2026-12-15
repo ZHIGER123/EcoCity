@@ -4,6 +4,7 @@ namespace Tests\Feature\Events;
 
 use App\Enums\EventStatus;
 use App\Enums\RegistrationStatus;
+use App\Mail\EventCancelledMail;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\EventStatusHistory;
@@ -11,7 +12,9 @@ use App\Models\Team;
 use App\Models\User;
 use App\Notifications\EventCancelled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -189,6 +192,49 @@ class EventStatusTransitionTest extends TestCase
         Notification::assertSentTo(
             $team->captain,
             EventCancelled::class,
+        );
+    }
+
+    /** П. 12.1 №18: отмена меняет статус всех регистраций, письма ставятся в очередь. */
+    public function test_cancellation_updates_registrations_and_queues_mail(): void
+    {
+        Queue::fake();
+
+        $event = Event::factory()->status(EventStatus::RegistrationOpen)->create();
+        $teamA = Team::factory()->create();
+        $teamB = Team::factory()->create();
+
+        foreach ([$teamA, $teamB] as $team) {
+            EventRegistration::create([
+                'event_id' => $event->id,
+                'team_id' => $team->id,
+                'status' => RegistrationStatus::Confirmed,
+                'team_size' => 2,
+            ]);
+        }
+
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->post("/events/{$event->id}/status", [
+                'status' => EventStatus::Cancelled->value,
+                'cancel_reason' => 'Плохие погодные условия в районе проведения',
+            ])
+            ->assertRedirect(route('events.show', $event));
+
+        $event->registrations()->get()->each(
+            fn (EventRegistration $registration) => $this->assertSame(
+                RegistrationStatus::CancelledByEvent,
+                $registration->refresh()->status,
+            ),
+        );
+
+        // Письмо об отмене ставится в очередь каждому участнику (п. 9.2,
+        // QUEUE_CONNECTION=database) — по одному на капитана каждой команды.
+        Queue::assertPushed(SendQueuedMailable::class, 2);
+        Queue::assertPushed(
+            SendQueuedMailable::class,
+            fn (SendQueuedMailable $job): bool => $job->mailable instanceof EventCancelledMail,
         );
     }
 }
