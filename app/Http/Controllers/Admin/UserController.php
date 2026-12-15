@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Services\UserBlockedException;
 use App\Services\UserBlockService;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserController extends Controller
@@ -19,7 +21,7 @@ class UserController extends Controller
      * формате), фильтры «в команде/без команды» и «активен/заблокирован»,
      * сортировки, пагинация 15 (п. 5.5). Без N+1.
      */
-    public function index(Request $request): \Illuminate\View\View
+    public function index(Request $request): View
     {
         $users = $this->filteredQuery($request)
             ->with(['team:id,name', 'captainedTeams:id,name'])
@@ -79,7 +81,7 @@ class UserController extends Controller
         ]);
 
         try {
-            $service->block($user, $validated['reason']);
+            $service->block($user, $validated['reason'], $request->user());
         } catch (UserBlockedException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -92,6 +94,11 @@ class UserController extends Controller
         $this->authorize('unblock', $user);
 
         $service->unblock($user);
+
+        // Разблокировка — действие администратора, пишется в журнал (п. 9.3).
+        app(AuditLogger::class)->log($request->user(), 'user_unblocked', 'user', $user->id, [
+            'is_blocked' => true,
+        ], ['is_blocked' => false]);
 
         return back()->with('success', __('messages.user_unblocked'));
     }

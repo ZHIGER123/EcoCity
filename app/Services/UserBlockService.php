@@ -21,6 +21,7 @@ class UserBlockService
     public function __construct(
         private readonly TeamMembershipService $memberships,
         private readonly RosterChangeService $roster,
+        private readonly AuditLogger $audit,
     ) {}
 
     /**
@@ -28,12 +29,12 @@ class UserBlockService
      * Завершает активное членство, при необходимости расформировывает команду,
      * аннулирует заявки на вступление и отзывает приглашения.
      */
-    public function block(User $target, string $reason): void
+    public function block(User $target, string $reason, User $actor): void
     {
         // Собранные внутри транзакции заявки; afterCommit выполняется после фиксации.
         $annulled = collect();
 
-        DB::transaction(function () use ($target, $reason, &$annulled): void {
+        DB::transaction(function () use ($target, $reason, $actor, &$annulled): void {
             $target = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
 
             if ($target->isAdmin()) {
@@ -91,6 +92,16 @@ class UserBlockService
                 'is_blocked' => true,
                 'block_reason' => $reason,
             ])->save();
+
+            // Блокировка — действие администратора, пишется в журнал (п. 9.3).
+            $this->audit->log(
+                $actor,
+                'user_blocked',
+                'user',
+                $target->id,
+                ['is_blocked' => false],
+                ['is_blocked' => true, 'block_reason' => $reason],
+            );
 
             // Активная сессия заблокированного пользователя завершается (п. 5.2).
             DB::table('sessions')->where('user_id', $target->id)->delete();

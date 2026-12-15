@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -45,6 +46,11 @@ class LoginController extends Controller
 
         if (! Auth::attempt(['email' => mb_strtolower(trim($credentials['email']))] + ['password' => $credentials['password']], $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
+
+            // Неудачная попытка входа — в журнал аудита (п. 9.3).
+            app(AuditLogger::class)->log(null, 'login_failed', 'user', null, null, [
+                'email' => mb_strtolower(trim($credentials['email'])),
+            ]);
 
             throw ValidationException::withMessages([
                 'email' => __('messages.invalid_credentials'),

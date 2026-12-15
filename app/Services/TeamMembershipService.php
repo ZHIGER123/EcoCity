@@ -28,6 +28,7 @@ class TeamMembershipService
     public function __construct(
         private readonly RosterChangeService $roster,
         private readonly WaitlistService $waitlist,
+        private readonly AuditLogger $audit,
     ) {}
 
     /**
@@ -64,6 +65,12 @@ class TeamMembershipService
                 'leave_reason' => MembershipLeaveReason::Voluntary,
             ])->save();
 
+            // Выход из команды — изменение состава в журнале аудита (п. 9.3).
+            $this->audit->log($user, 'team_member_left', 'team', $team->id, null, [
+                'user_id' => $user->id,
+                'leave_reason' => MembershipLeaveReason::Voluntary->value,
+            ]);
+
             // Проверки раздела 8.4 для действующих регистраций команды.
             $this->roster->afterMemberLeft($team, $user);
         });
@@ -74,7 +81,7 @@ class TeamMembershipService
      */
     public function remove(User $captain, Team $team, User $member): void
     {
-        DB::transaction(function () use ($team, $member): void {
+        DB::transaction(function () use ($captain, $team, $member): void {
             $team = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
 
             if ($team->captain_id === $member->id) {
@@ -90,6 +97,12 @@ class TeamMembershipService
             ])->save();
 
             $this->roster->afterMemberLeft($team, $member);
+
+            // Исключение — изменение состава в журнале аудита (п. 9.3).
+            $this->audit->log($captain, 'team_member_removed', 'team', $team->id, null, [
+                'user_id' => $member->id,
+                'leave_reason' => MembershipLeaveReason::RemovedByCaptain->value,
+            ]);
 
             $member->notify(new MemberRemoved($team));
         });
@@ -119,6 +132,13 @@ class TeamMembershipService
 
             $team->captain_id = $newCaptain->id;
             $team->save();
+
+            // Передача капитанства — в журнале аудита (п. 9.3).
+            $this->audit->log($currentCaptain, 'captainship_transferred', 'team', $team->id, [
+                'captain_id' => $currentCaptain->id,
+            ], [
+                'captain_id' => $newCaptain->id,
+            ]);
 
             DB::afterCommit(function () use ($team, $newCaptain): void {
                 // Новый капитан и все участники получают уведомление (п. 9.1).
