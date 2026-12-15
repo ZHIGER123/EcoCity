@@ -6,7 +6,11 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\InvitePageController;
+use App\Http\Controllers\Admin\EventAttendanceController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
+use App\Http\Controllers\Admin\EventRegistrationController;
+use App\Http\Controllers\Admin\EventStatusController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInviteController;
@@ -81,6 +85,11 @@ Route::post('/invite/{token}/join', [InvitePageController::class, 'join'])
 
 // --- Модуль D. Мероприятия (п. 7) ---
 
+// Список и страница мероприятия открыты гостям (п. 7.3, 7.4);
+// черновики видит только администратор — 404 через EventPolicy::view.
+// /events/new объявлена ниже до {event}-маршрута — порядок важен.
+Route::get('/events', [EventController::class, 'index'])->name('events.index');
+
 // Создание и редактирование — только администратор (п. 7.6);
 // запрет гостям и волонтёрам — 403 через EventPolicy.
 Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (): void {
@@ -92,7 +101,16 @@ Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (
 
     // Удаление — только из статуса «Черновик» (п. 7.5); POST, чтобы работать без JavaScript.
     Route::post('/events/{event}/delete', [AdminEventController::class, 'destroy'])->name('events.destroy');
+
+    // Смена статуса, исключение команды и отметка присутствия — только администратор.
+    Route::post('/events/{event}/status', [EventStatusController::class, 'changeStatus'])->name('events.status');
+    Route::post('/events/{event}/registrations/{registration}/exclude', [EventRegistrationController::class, 'exclude'])
+        ->name('events.registrations.exclude');
+    Route::post('/events/{event}/attendance', [EventAttendanceController::class, 'store'])->name('events.attendance');
 });
+
+// Страница мероприятия — после /events/new, чтобы «new» не попало в {event}.
+Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 
 // --- Модуль B. Администрирование (п. 5.4, 5.5) ---
 
