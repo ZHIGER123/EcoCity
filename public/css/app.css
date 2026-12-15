@@ -464,3 +464,8 @@ section form button[type="submit"] {
         grid-template-columns: repeat(3, 1fr);
     }
 }
+
+/* --- Модуль F: уведомления (п. 9.1) --- */
+.unread-row {
+    font-weight: 600;
+}

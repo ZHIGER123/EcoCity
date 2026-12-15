@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController as TeamRegistrationController;
 use App\Http\Controllers\InvitePageController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInviteController;
@@ -124,6 +125,16 @@ Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (
 
 // Страница мероприятия — после /events/new, чтобы «new» не попало в {event}.
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+
+// --- Модуль F. Уведомления (п. 9.1) ---
+
+Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (): void {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.mark-all');
+});
 
 // --- Модуль B. Администрирование (п. 5.4, 5.5) ---
 
