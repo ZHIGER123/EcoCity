@@ -1,16 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin\EventAttendanceController;
+use App\Http\Controllers\Admin\EventController as AdminEventController;
+use App\Http\Controllers\Admin\EventRegistrationController;
+use App\Http\Controllers\Admin\EventStatusController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VolunteerApplicationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\InvitePageController;
-use App\Http\Controllers\Admin\EventAttendanceController;
-use App\Http\Controllers\Admin\EventController as AdminEventController;
-use App\Http\Controllers\Admin\EventRegistrationController;
-use App\Http\Controllers\Admin\EventStatusController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventRegistrationController as TeamRegistrationController;
+use App\Http\Controllers\InvitePageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInviteController;
@@ -107,6 +108,18 @@ Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (
     Route::post('/events/{event}/registrations/{registration}/exclude', [EventRegistrationController::class, 'exclude'])
         ->name('events.registrations.exclude');
     Route::post('/events/{event}/attendance', [EventAttendanceController::class, 'store'])->name('events.attendance');
+});
+
+// --- Модуль E. Регистрации команд (п. 8) ---
+
+Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (): void {
+    // Только капитан команды (EventPolicy::register / cancelRegistration).
+    Route::post('/events/{event}/registrations', [TeamRegistrationController::class, 'store'])
+        ->name('events.registrations.store');
+    Route::post('/events/{event}/waitlist', [TeamRegistrationController::class, 'joinWaitlist'])
+        ->name('events.waitlist.join');
+    Route::post('/events/{event}/registrations/{registration}/cancel', [TeamRegistrationController::class, 'cancel'])
+        ->name('events.registrations.cancel');
 });
 
 // Страница мероприятия — после /events/new, чтобы «new» не попало в {event}.

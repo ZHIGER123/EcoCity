@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EventStatus;
+use App\Enums\RegistrationStatus;
 use App\Models\ActivityDirection;
 use App\Models\Event;
+use App\Models\EventRegistration;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -62,7 +64,7 @@ class EventController extends Controller
 
         if ($activeTeam !== null) {
             $events->load(['registrations' => fn ($q) => $q
-                ->whereIn('status', [\App\Enums\RegistrationStatus::Confirmed->value, \App\Enums\RegistrationStatus::Waitlist->value])
+                ->whereIn('status', [RegistrationStatus::Confirmed->value, RegistrationStatus::Waitlist->value])
                 ->where('team_id', $activeTeam->id)]);
         }
 
@@ -95,16 +97,17 @@ class EventController extends Controller
             ->get();
 
         $confirmed = $registrations->filter(
-            fn ($r) => $r->status === \App\Enums\RegistrationStatus::Confirmed,
+            fn ($r) => $r->status === RegistrationStatus::Confirmed,
         );
 
         $waitlistCount = $registrations->filter(
-            fn ($r) => $r->status === \App\Enums\RegistrationStatus::Waitlist,
+            fn ($r) => $r->status === RegistrationStatus::Waitlist,
         )->count();
 
         // Статус регистрации своей команды для капитана и участников.
         $user = auth()->user();
         $myTeamRegistration = null;
+        $captainTeam = null;
 
         if ($user !== null) {
             $activeTeam = $user->activeTeam;
@@ -112,7 +115,21 @@ class EventController extends Controller
             $myTeamRegistration = $activeTeam === null
                 ? null
                 : $registrations->firstWhere('team_id', $activeTeam->id);
+
+            // Действия капитана доступны на странице его активной команды.
+            if ($activeTeam !== null && ! $activeTeam->is_dissolved && $activeTeam->captain_id === $user->id) {
+                $captainTeam = $activeTeam;
+            }
         }
+
+        // Позиция команды в листе ожидания — капитану (п. 8.3).
+        $waitlistPosition = $myTeamRegistration?->status === RegistrationStatus::Waitlist
+            ? EventRegistration::query()
+                ->where('event_id', $event->id)
+                ->where('status', RegistrationStatus::Waitlist->value)
+                ->where('waitlisted_at', '<=', $myTeamRegistration->waitlisted_at)
+                ->count()
+            : null;
 
         return view('events.show', [
             'event' => $event,
@@ -121,8 +138,9 @@ class EventController extends Controller
             'waitlistCount' => $waitlistCount,
             'takenSeats' => $event->takenSeats(),
             'myTeamRegistration' => $myTeamRegistration,
-            'isCaptainOfTeam' => $user !== null
-                && $user->captainedTeams()->whereNot('is_dissolved', true)->exists(),
+            'waitlistPosition' => $waitlistPosition,
+            'captainTeam' => $captainTeam,
+            'isCaptainOfTeam' => $captainTeam !== null,
         ]);
     }
 

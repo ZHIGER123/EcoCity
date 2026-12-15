@@ -86,14 +86,35 @@
                     Ваша команда — статус регистрации: <strong>{{ $myTeamRegistration->status->label() }}</strong>
 
                     @if($myTeamRegistration->status === \App\Enums\RegistrationStatus::Waitlist)
-                        — в листе ожидания.
+                        — позиция в листе ожидания: {{ $waitlistPosition }} (п. 8.3).
                     @endif
                 </p>
-            @elseif($isCaptainOfTeam && $event->status === \App\Enums\EventStatus::RegistrationOpen)
-                {{-- Действия капитана — заглушка до модуля E (регистрация команд) --}}
+
+                @if($isCaptainOfTeam && $myTeamRegistration->status->isActive())
+                    {{-- Отмена капитаном — пока регистрация открыта (п. 8.1) --}}
+                    <form method="POST" action="{{ route('events.registrations.cancel', [$event, $myTeamRegistration]) }}" class="inline-form">
+                        @csrf
+                        <button type="submit">Отменить регистрацию</button>
+                    </form>
+                @endif
+            @elseif($isCaptainOfTeam && $event->status === \App\Enums\EventStatus::RegistrationOpen
+                    && now()->betweenIncluded($event->registration_starts_at, $event->registration_ends_at))
                 <p class="event-action">
-                    Регистрация команды на мероприятие появится после подключения модуля регистраций.
+                    Команда «{{ $captainTeam->name }}» — участников: {{ $captainTeam->activeMemberships()->count() }}.
                 </p>
+
+                <form method="POST" action="{{ route('events.registrations.store', $event) }}" class="inline-form">
+                    @csrf
+                    <button type="submit">Зарегистрировать команду</button>
+                </form>
+
+                {{-- Мест недостаточно для всего состава — предложение листа ожидания (п. 8.1) --}}
+                @if($captainTeam->activeMemberships()->count() > $event->freeSeats($takenSeats))
+                    <form method="POST" action="{{ route('events.waitlist.join', $event) }}" class="inline-form">
+                        @csrf
+                        <button type="submit">Встать в лист ожидания</button>
+                    </form>
+                @endif
             @endif
         @endauth
 
