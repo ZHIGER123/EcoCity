@@ -3,10 +3,16 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\EventStatus;
+use App\Enums\RegistrationStatus;
 use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\EventStatusHistory;
+use App\Models\Team;
 use App\Models\User;
+use App\Notifications\EventCancelled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -34,7 +40,7 @@ class EventStatusTransitionTest extends TestCase
     }
 
     /** Все недопустимые переходы (data provider) — с сообщением Приложения Б. */
-    #[\PHPUnit\Framework\Attributes\DataProvider('invalidTransitions')]
+    #[DataProvider('invalidTransitions')]
     public function test_invalid_transition_is_blocked_with_appendix_b_message(EventStatus $from, EventStatus $to): void
     {
         // Для статуса «Отменено» CHECK БД требует причину (п. 7.1).
@@ -85,11 +91,11 @@ class EventStatusTransitionTest extends TestCase
     public function test_return_to_draft_is_blocked_when_any_registration_exists(): void
     {
         $event = Event::factory()->status(EventStatus::RegistrationOpen)->create();
-        $team = \App\Models\Team::factory()->create();
-        \App\Models\EventRegistration::create([
+        $team = Team::factory()->create();
+        EventRegistration::create([
             'event_id' => $event->id,
             'team_id' => $team->id,
-            'status' => \App\Enums\RegistrationStatus::CancelledByTeam,
+            'status' => RegistrationStatus::CancelledByTeam,
             'team_size' => 3,
         ]);
         $admin = User::factory()->admin()->create();
@@ -158,14 +164,14 @@ class EventStatusTransitionTest extends TestCase
 
     public function test_cancelling_notifies_participants_of_active_registrations(): void
     {
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
 
         $event = Event::factory()->status(EventStatus::RegistrationOpen)->create();
-        $team = \App\Models\Team::factory()->create();
-        \App\Models\EventRegistration::create([
+        $team = Team::factory()->create();
+        EventRegistration::create([
             'event_id' => $event->id,
             'team_id' => $team->id,
-            'status' => \App\Enums\RegistrationStatus::Confirmed,
+            'status' => RegistrationStatus::Confirmed,
             'team_size' => 3,
         ]);
         $admin = User::factory()->admin()->create();
@@ -178,11 +184,11 @@ class EventStatusTransitionTest extends TestCase
             ->assertRedirect(route('events.show', $event));
 
         $registration = $event->registrations()->first();
-        $this->assertSame(\App\Enums\RegistrationStatus::CancelledByEvent, $registration->refresh()->status);
+        $this->assertSame(RegistrationStatus::CancelledByEvent, $registration->refresh()->status);
 
-        \Illuminate\Support\Facades\Notification::assertSentTo(
+        Notification::assertSentTo(
             $team->captain,
-            \App\Notifications\EventCancelled::class,
+            EventCancelled::class,
         );
     }
 }

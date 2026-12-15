@@ -4,6 +4,7 @@ namespace Tests\Feature\Events;
 
 use App\Enums\EventStatus;
 use App\Enums\RegistrationStatus;
+use App\Models\ActivityDirection;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Team;
@@ -68,8 +69,8 @@ class EventListTest extends TestCase
 
     public function test_filters_by_direction_status_period_and_search(): void
     {
-        $direction = \App\Models\ActivityDirection::factory()->create();
-        $other = \App\Models\ActivityDirection::factory()->create();
+        $direction = ActivityDirection::factory()->create();
+        $other = ActivityDirection::factory()->create();
 
         Event::factory()->heldAt(now()->addDays(3))->create([
             'activity_direction_id' => $direction->id,

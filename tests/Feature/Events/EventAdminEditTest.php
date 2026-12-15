@@ -4,6 +4,7 @@ namespace Tests\Feature\Events;
 
 use App\Enums\EventStatus;
 use App\Enums\RegistrationStatus;
+use App\Models\ActivityDirection;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Team;
@@ -106,7 +107,7 @@ class EventAdminEditTest extends TestCase
 
     public function test_admin_can_create_event_in_draft(): void
     {
-        $direction = \App\Models\ActivityDirection::factory()->create();
+        $direction = ActivityDirection::factory()->create();
 
         $this->actingAs($this->admin)->post('/events/new', [
             'title' => 'Уборка берега озера',

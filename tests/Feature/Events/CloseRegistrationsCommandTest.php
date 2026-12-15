@@ -7,6 +7,7 @@ use App\Enums\RegistrationStatus;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Team;
+use App\Notifications\WaitlistExpired;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -85,6 +86,6 @@ class CloseRegistrationsCommandTest extends TestCase
 
         $this->assertSame(RegistrationStatus::WaitlistExpired, $waitlisted->registrations()->first()->status);
 
-        Notification::assertSentTo($waitlisted->captain, \App\Notifications\WaitlistExpired::class);
+        Notification::assertSentTo($waitlisted->captain, WaitlistExpired::class);
     }
 }

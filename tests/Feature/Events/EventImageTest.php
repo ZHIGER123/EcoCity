@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Events;
 
+use App\Models\ActivityDirection;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -113,7 +114,7 @@ class EventImageTest extends TestCase
     {
         return [
             'title' => 'Уборка берега озера',
-            'activity_direction_id' => \App\Models\ActivityDirection::factory()->create()->id,
+            'activity_direction_id' => ActivityDirection::factory()->create()->id,
             'description' => str_repeat('Описание нового мероприятия. ', 3),
             'starts_at' => now()->addDays(10)->format('Y-m-d\TH:i'),
             'ends_at' => now()->addDays(10)->addHours(3)->format('Y-m-d\TH:i'),
