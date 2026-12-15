@@ -7,6 +7,10 @@ use App\Models\Team;
 use App\Models\TeamJoinRequest;
 use App\Models\TeamMembership;
 use App\Models\User;
+use App\Notifications\JoinRequestAnnulled;
+use App\Notifications\JoinRequestApproved;
+use App\Notifications\JoinRequestCreated;
+use App\Notifications\JoinRequestRejected;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -90,7 +94,7 @@ class TeamJoinRequestService
             $captain = $team->captain()->first();
             if ($captain !== null) {
                 DB::afterCommit(fn () => $captain->notify(
-                    new \App\Notifications\JoinRequestCreated($user, $team),
+                    new JoinRequestCreated($user, $team),
                 ));
             }
 
@@ -105,7 +109,7 @@ class TeamJoinRequestService
      */
     public function approve(TeamJoinRequest $joinRequest, User $captain): void
     {
-        DB::transaction(function () use ($joinRequest, $captain): void {
+        DB::transaction(function () use ($joinRequest): void {
             // Атомарная защита от двойной обработки (в том числе двумя капитанами).
             $joinRequest = TeamJoinRequest::query()
                 ->whereKey($joinRequest->id)
@@ -153,17 +157,31 @@ class TeamJoinRequestService
             // исключение откатывает всю транзакцию (тест 12.1 №12).
             app(RosterChangeService::class)->afterMemberJoined($team, $user);
 
-            // Все остальные заявки на рассмотрении пользователя — «Аннулирована» (п. 6.4).
-            TeamJoinRequest::query()
+            // Все остальные заявки на рассмотрении пользователя — «Аннулирована» (п. 6.4);
+            // авторы каждой аннулированной заявки получают уведомление (п. 9.1).
+            $annulled = TeamJoinRequest::query()
                 ->where('user_id', $user->id)
                 ->where('id', '!=', $joinRequest->id)
                 ->where('status', TeamJoinRequestStatus::Pending->value)
+                ->get(['id', 'team_id']);
+
+            TeamJoinRequest::query()
+                ->whereIn('id', $annulled->pluck('id'))
                 ->update(['status' => TeamJoinRequestStatus::Annulled->value, 'decided_at' => now()]);
 
-            // Уведомление автору заявки — после фиксации транзакции (п. 9.1).
+            // Уведомления — после фиксации транзакции (п. 9.1).
             DB::afterCommit(fn () => $user->notify(
-                new \App\Notifications\JoinRequestApproved($team),
+                new JoinRequestApproved($team),
             ));
+
+            DB::afterCommit(function () use ($annulled): void {
+                $annulled->each(function (TeamJoinRequest $annulledRequest): void {
+                    $author = User::query()->find($annulledRequest->user_id);
+                    $otherTeam = Team::query()->find($annulledRequest->team_id);
+
+                    $author?->notify(new JoinRequestAnnulled($otherTeam));
+                });
+            });
         });
     }
 
@@ -193,7 +211,7 @@ class TeamJoinRequestService
             $applicant = User::query()->whereKey($joinRequest->user_id)->first();
 
             DB::afterCommit(fn () => $applicant?->notify(
-                new \App\Notifications\JoinRequestRejected($joinRequest->team, $comment),
+                new JoinRequestRejected($joinRequest->team, $comment),
             ));
         });
     }

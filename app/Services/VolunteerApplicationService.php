@@ -3,12 +3,17 @@
 namespace App\Services;
 
 use App\Enums\TeamJoinRequestStatus;
+use App\Enums\UserRole;
 use App\Enums\VolunteerApplicationStatus;
+use App\Enums\VolunteerParticipationFormat;
+use App\Mail\ApplicationRejectedMail;
 use App\Mail\TemporaryPasswordMail;
 use App\Models\Team;
 use App\Models\TeamJoinRequest;
 use App\Models\User;
 use App\Models\VolunteerApplication;
+use App\Notifications\JoinRequestCreated;
+use App\Notifications\VolunteerApplicationCreated;
 use App\Support\RandomPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -20,6 +25,24 @@ use Illuminate\Support\Facades\Mail;
  */
 class VolunteerApplicationService
 {
+    /**
+     * Подача заявки волонтёром (форма /volunteer, п. 4, п. 9.1).
+     * Все администраторы получают уведомление после фиксации транзакции.
+     */
+    public function submit(VolunteerApplication $application): VolunteerApplication
+    {
+        $application->save();
+
+        DB::afterCommit(function () use ($application): void {
+            User::query()->where('role', UserRole::Admin)->get()
+                ->each(fn (User $admin) => $admin->notify(
+                    new VolunteerApplicationCreated($application),
+                ));
+        });
+
+        return $application;
+    }
+
     /**
      * Одобрение заявки. Возвращает предупреждения для страницы результата.
      * Бросает ApplicationProcessedException, если заявка уже рассмотрена
@@ -73,8 +96,8 @@ class VolunteerApplicationService
                 ]);
 
                 // Капитан получает уведомление о новой заявке на вступление.
-                $team->captain?->notify(new \App\Notifications\JoinRequestCreated($user, $team));
-            } elseif ($application->participation_format === \App\Enums\VolunteerParticipationFormat::Team) {
+                $team->captain?->notify(new JoinRequestCreated($user, $team));
+            } elseif ($application->participation_format === VolunteerParticipationFormat::Team) {
                 $warnings[] = __('messages.team_not_found_warning');
             }
 
@@ -103,7 +126,7 @@ class VolunteerApplicationService
                 'decision_comment' => $reason,
             ])->save();
 
-            Mail::to($application->email)->send(new \App\Mail\ApplicationRejectedMail($application, $reason));
+            Mail::to($application->email)->send(new ApplicationRejectedMail($application, $reason));
         });
     }
 

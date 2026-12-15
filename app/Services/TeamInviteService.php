@@ -2,9 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\TeamJoinRequestStatus;
 use App\Models\Team;
 use App\Models\TeamInvite;
+use App\Models\TeamJoinRequest;
+use App\Models\TeamMembership;
 use App\Models\User;
+use App\Notifications\JoinRequestAnnulled;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -99,7 +103,7 @@ class TeamInviteService
                 throw new InvalidInviteException(__('messages.invalid_invite'));
             }
 
-            \App\Models\TeamMembership::create([
+            TeamMembership::create([
                 'user_id' => $user->id,
                 'team_id' => $team->id,
                 'joined_at' => now(),
@@ -108,14 +112,28 @@ class TeamInviteService
             // Проверки раздела 8.4 для действующих регистраций команды.
             app(RosterChangeService::class)->afterMemberJoined($team, $user);
 
-            // Остальные заявки на рассмотрении пользователя — «Аннулирована» (п. 6.4).
-            \App\Models\TeamJoinRequest::query()
+            // Остальные заявки на рассмотрении пользователя — «Аннулирована» (п. 6.4);
+            // авторы получают уведомление после фиксации (п. 9.1).
+            $annulled = TeamJoinRequest::query()
                 ->where('user_id', $user->id)
-                ->where('status', \App\Enums\TeamJoinRequestStatus::Pending->value)
+                ->where('status', TeamJoinRequestStatus::Pending->value)
+                ->get(['id', 'team_id']);
+
+            TeamJoinRequest::query()
+                ->whereIn('id', $annulled->pluck('id'))
                 ->update([
-                    'status' => \App\Enums\TeamJoinRequestStatus::Annulled->value,
+                    'status' => TeamJoinRequestStatus::Annulled->value,
                     'decided_at' => now(),
                 ]);
+
+            DB::afterCommit(function () use ($annulled): void {
+                $annulled->each(function (TeamJoinRequest $annulledRequest): void {
+                    $author = User::query()->find($annulledRequest->user_id);
+                    $otherTeam = Team::query()->find($annulledRequest->team_id);
+
+                    $author?->notify(new JoinRequestAnnulled($otherTeam));
+                });
+            });
 
             return $team;
         });

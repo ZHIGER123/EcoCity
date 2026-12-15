@@ -123,4 +123,8 @@ return [
     'registration_cancelled' => 'Регистрация на мероприятие «:event» отменена.',
     'not_team_captain' => 'Регистрировать команду на мероприятие может только её капитан.',
     'notification_registration_confirmed' => 'Регистрация вашей команды «:team» на мероприятие «:event» подтверждена.',
+
+    // --- Уведомления модуля F (п. 9.1) ---
+    'notification_join_request_annulled' => 'Ваша заявка на вступление в команду «:team» аннулирована.',
+    'notification_volunteer_application' => 'Поступила новая заявка волонтёра №:id от :name.',
 ];

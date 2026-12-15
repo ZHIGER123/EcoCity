@@ -13,6 +13,7 @@ use App\Models\TeamJoinRequest;
 use App\Models\TeamMembership;
 use App\Models\User;
 use App\Notifications\CaptainshipTransferred;
+use App\Notifications\JoinRequestAnnulled;
 use App\Notifications\MemberRemoved;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -166,13 +167,29 @@ class TeamMembershipService
             Event::query()->findOrFail($eventId),
         ));
 
-        TeamJoinRequest::query()
+        $pendingRequestIds = TeamJoinRequest::query()
             ->where('team_id', $team->id)
             ->where('status', TeamJoinRequestStatus::Pending->value)
+            ->pluck('id');
+
+        TeamJoinRequest::query()
+            ->whereIn('id', $pendingRequestIds)
             ->update([
                 'status' => TeamJoinRequestStatus::Annulled->value,
                 'decided_at' => now(),
             ]);
+
+        // Авторы аннулированных заявок получают уведомление после
+        // фиксации транзакции (п. 9.1).
+        DB::afterCommit(function () use ($pendingRequestIds): void {
+            TeamJoinRequest::query()
+                ->whereIn('id', $pendingRequestIds)
+                ->with('user', 'team')
+                ->get()
+                ->each(fn (TeamJoinRequest $request) => $request->user?->notify(
+                    new JoinRequestAnnulled($request->team),
+                ));
+        });
 
         TeamInvite::query()
             ->where('team_id', $team->id)

@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Enums\MembershipLeaveReason;
 use App\Enums\TeamJoinRequestStatus;
+use App\Models\Team;
 use App\Models\TeamJoinRequest;
 use App\Models\User;
+use App\Notifications\JoinRequestAnnulled;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,7 +30,10 @@ class UserBlockService
      */
     public function block(User $target, string $reason): void
     {
-        DB::transaction(function () use ($target, $reason): void {
+        // Собранные внутри транзакции заявки; afterCommit выполняется после фиксации.
+        $annulled = collect();
+
+        DB::transaction(function () use ($target, $reason, &$annulled): void {
             $target = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
 
             if ($target->isAdmin()) {
@@ -69,10 +74,14 @@ class UserBlockService
                 }
             }
 
-            // Заявки на вступление в статусе «На рассмотрении» — аннулированы.
-            TeamJoinRequest::query()
+            // Заявки на вступление в статусе «На рассмотрении» — аннулированы;
+            // авторы получают уведомление после фиксации (п. 9.1).
+            $annulled = TeamJoinRequest::query()
                 ->where('user_id', $target->id)
                 ->where('status', TeamJoinRequestStatus::Pending->value)
+                ->get(['id', 'team_id']);
+            TeamJoinRequest::query()
+                ->whereIn('id', $annulled->pluck('id'))
                 ->update([
                     'status' => TeamJoinRequestStatus::Annulled->value,
                     'decided_at' => now(),
@@ -85,6 +94,16 @@ class UserBlockService
 
             // Активная сессия заблокированного пользователя завершается (п. 5.2).
             DB::table('sessions')->where('user_id', $target->id)->delete();
+        });
+
+        // Авторы аннулированных заявок получают уведомление после фиксации (п. 9.1).
+        DB::afterCommit(function () use ($annulled): void {
+            $annulled->each(function (TeamJoinRequest $annulledRequest): void {
+                $author = User::query()->find($annulledRequest->user_id);
+                $otherTeam = Team::query()->find($annulledRequest->team_id);
+
+                $author?->notify(new JoinRequestAnnulled($otherTeam));
+            });
         });
     }
 
