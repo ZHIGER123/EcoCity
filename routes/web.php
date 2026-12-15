@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\InvitePageController;
+use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInviteController;
@@ -77,6 +78,21 @@ Route::get('/invite/{token}', [InvitePageController::class, 'show'])->name('invi
 Route::post('/invite/{token}/join', [InvitePageController::class, 'join'])
     ->middleware(['auth', 'not-blocked', 'password-changed'])
     ->name('invite.join');
+
+// --- Модуль D. Мероприятия (п. 7) ---
+
+// Создание и редактирование — только администратор (п. 7.6);
+// запрет гостям и волонтёрам — 403 через EventPolicy.
+Route::middleware(['auth', 'not-blocked', 'password-changed'])->group(function (): void {
+    Route::get('/events/new', [AdminEventController::class, 'create'])->name('events.create');
+    Route::post('/events/new', [AdminEventController::class, 'store'])->name('events.store');
+
+    Route::get('/events/{event}/edit', [AdminEventController::class, 'edit'])->name('events.edit');
+    Route::post('/events/{event}/edit', [AdminEventController::class, 'update'])->name('events.update');
+
+    // Удаление — только из статуса «Черновик» (п. 7.5); POST, чтобы работать без JavaScript.
+    Route::post('/events/{event}/delete', [AdminEventController::class, 'destroy'])->name('events.destroy');
+});
 
 // --- Модуль B. Администрирование (п. 5.4, 5.5) ---
 

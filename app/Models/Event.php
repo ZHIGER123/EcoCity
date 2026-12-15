@@ -29,6 +29,8 @@ class Event extends Model
         'cancel_reason',
         'image_preview_path',
         'image_full_path',
+        // Оптимистическая блокировка: версия растёт при каждом сохранении.
+        'version',
     ];
 
     protected function casts(): array
