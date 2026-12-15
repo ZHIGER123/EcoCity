@@ -118,10 +118,18 @@ class Event extends Model
         );
     }
 
-    /** Фильтр «только со свободными местами» (п. 7.3) по агрегату taken_seats. */
+    /**
+     * Фильтр «только со свободными местами» (п. 7.3).
+     * Подзапрос вместо HAVING по агрегату: HAVING с негруппируемым полем
+     * max_participants отклоняется строгим SQL-режимом (MySQL 8 / MariaDB).
+     */
     public function scopeWithFreePlaces(Builder $query): Builder
     {
-        return $query->havingRaw('(max_participants - COALESCE(taken_seats, 0)) > 0');
+        return $query->whereRaw(
+            'max_participants > COALESCE((SELECT SUM(r.team_size) FROM event_registrations r'.
+            ' WHERE r.event_id = events.id AND r.status = ?), 0)',
+            [RegistrationStatus::Confirmed->value],
+        );
     }
 
     // --- Подсчёт мест (п. 8.2) ---
