@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\EventCancelled;
 use App\Notifications\TeamExcludedFromEvent;
 use App\Notifications\WaitlistExpired;
+use App\Support\StatsCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -107,6 +108,10 @@ class EventStatusService
             if ($to === EventStatus::Cancelled) {
                 $this->notifyCancellation($event, (string) $event->cancel_reason);
             }
+
+            // Статус входит в блок «EcoCity в цифрах» — кэш сбрасывается
+            // в той же транзакции (п. 4).
+            StatsCache::flush();
 
             return $event;
         });

@@ -87,6 +87,10 @@
 
                         <p class="event-card-direction">{{ $event->direction?->name }}</p>
 
+                        <p class="event-card-description">
+                            {{ \App\Support\Seo::cardExcerpt((string) $event->description) }}
+                        </p>
+
                         <p class="event-card-meta">
                             <span>{{ \App\Support\Format::datetime($event->starts_at) }}</span>
                             <span class="event-card-address">{{ $event->address }}</span>

@@ -5,6 +5,11 @@
     $unreadNotifications = $unreadNotifications ?? 0;
     $pendingApplications = $pendingApplications ?? 0;
     $current = request()->path() === '/' ? '' : request()->path();
+    // SEO (п. 3.3): уникальные title/meta description, Open Graph и canonical
+    // для каждой страницы; значения задаёт дочернее представление через секции.
+    $metaDescription = trim((string) ($metaDescription ?? __('meta.default.description')));
+    $ogImage = trim((string) ($ogImage ?? asset('images/og-default.svg')));
+    $canonical = trim((string) ($canonical ?? url()->current()));
 @endphp
 <!DOCTYPE html>
 <html lang="ru">
@@ -13,6 +18,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'EcoCity — волонтёрские экомероприятия')</title>
+    <meta name="description" content="{{ $metaDescription }}">
+    <link rel="canonical" href="{{ $canonical }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="EcoCity">
+    <meta property="og:title" content="@yield('title', 'EcoCity — волонтёрские экомероприятия')">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta property="og:url" content="{{ $canonical }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>

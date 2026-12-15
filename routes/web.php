@@ -13,18 +13,34 @@ use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController as TeamRegistrationController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitePageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInviteController;
 use App\Http\Controllers\TeamJoinRequestController;
 use App\Http\Controllers\TeamMembershipController;
+use App\Http\Controllers\VolunteerController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('home');
-});
+Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// --- Модуль A. Публичный сайт (п. 4) ---
+
+Route::get('/about', [HomeController::class, 'about'])->name('about');
+
+Route::get('/volunteer', [VolunteerController::class, 'show'])->name('volunteer.show');
+Route::post('/volunteer', [VolunteerController::class, 'submit'])->name('volunteer.submit');
+Route::get('/volunteer/thanks', [VolunteerController::class, 'thanks'])->name('volunteer.thanks');
+
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+
+Route::get('/robots.txt', fn () => response()
+    ->view('pages.robots')
+    ->header('Content-Type', 'text/plain; charset=UTF-8'))
+    ->name('robots');
 
 // --- Модуль B. Учётные записи (п. 5) ---
 
