@@ -6,6 +6,7 @@ use App\Enums\EventStatus;
 use App\Models\Event;
 use App\Models\RegistrationParticipant;
 use App\Models\User;
+use App\Support\StatsCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,9 +19,7 @@ class AttendanceService
 {
     private const EDIT_WINDOW_DAYS = 7;
 
-    public function __construct(private readonly AuditLogger $audit)
-    {
-    }
+    public function __construct(private readonly AuditLogger $audit) {}
 
     /**
      * @param  array<int, int|string>  $presentParticipantIds  id участников снимка, отметленных присутствующими
@@ -63,5 +62,6 @@ class AttendanceService
         });
 
         // Сброс кэша статистики главной страницы — точка интеграции модуля A (п. 8.6).
+        StatsCache::flush();
     }
 }
