@@ -9,6 +9,7 @@ use App\Models\EventRegistration;
 use App\Models\EventStatusHistory;
 use App\Models\User;
 use App\Notifications\EventCancelled;
+use App\Notifications\TeamExcludedFromEvent;
 use App\Notifications\WaitlistExpired;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,13 +21,14 @@ use Illuminate\Validation\ValidationException;
  */
 class EventStatusService
 {
-    public function __construct(private readonly AuditLogger $audit)
-    {
-    }
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly WaitlistService $waitlist,
+    ) {}
 
     /**
      * @throws ValidationException если переход недопустим или не выполнены
-     *                            условия текущего статуса (Приложение Б).
+     *                             условия текущего статуса (Приложение Б).
      */
     public function changeStatus(
         Event $event,
@@ -127,13 +129,15 @@ class EventStatusService
                 ['status' => RegistrationStatus::ExcludedByAdmin->value, 'reason' => $reason],
             );
 
-            // Модуль E: здесь же — запуск обработки листа ожидания события.
+            // Места освободились — лист ожидания обрабатывается
+            // в той же транзакции (п. 8.3).
+            $this->waitlist->process($event);
         });
 
         DB::afterCommit(function () use ($event, $registration, $reason): void {
             $registration->team->activeMemberships()->with('user')->get()
                 ->each(fn ($membership) => $membership->user?->notify(
-                    new \App\Notifications\TeamExcludedFromEvent($event, $registration->team, $reason),
+                    new TeamExcludedFromEvent($event, $registration->team, $reason),
                 ));
         });
     }

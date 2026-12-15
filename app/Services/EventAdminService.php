@@ -3,11 +3,11 @@
 namespace App\Services;
 
 use App\Enums\EventStatus;
+use App\Http\Requests\StoreEventRequest;
+use App\Http\Requests\UpdateEventRequest;
 use App\Models\Event;
 use App\Models\User;
 use App\Notifications\EventDetailsChanged;
-use App\Http\Requests\StoreEventRequest;
-use App\Http\Requests\UpdateEventRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,8 +19,8 @@ class EventAdminService
     public function __construct(
         private readonly EventImageService $images,
         private readonly AuditLogger $audit,
-    ) {
-    }
+        private readonly WaitlistService $waitlist,
+    ) {}
 
     public function create(StoreEventRequest $request, User $actor): Event
     {
@@ -75,6 +75,13 @@ class EventAdminService
             $event->save();
 
             $this->audit->log($actor, 'event_updated', 'event', $event->id, $old, $event->only(array_keys($data)));
+
+            // Увеличение лимита при открытой регистрации — обработка
+            // листа ожидания в той же транзакции (п. 8.3).
+            if ($event->status === EventStatus::RegistrationOpen
+                && (int) $data['max_participants'] > (int) ($old['max_participants'] ?? 0)) {
+                $this->waitlist->process($event);
+            }
 
             // Дата, время или адрес изменились — уведомить участников
             // команд с подтверждённой регистрацией (п. 9.1).

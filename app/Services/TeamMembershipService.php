@@ -2,10 +2,18 @@
 
 namespace App\Services;
 
+use App\Enums\EventStatus;
 use App\Enums\MembershipLeaveReason;
+use App\Enums\RegistrationStatus;
+use App\Enums\TeamJoinRequestStatus;
+use App\Models\Event;
 use App\Models\Team;
+use App\Models\TeamInvite;
+use App\Models\TeamJoinRequest;
 use App\Models\TeamMembership;
 use App\Models\User;
+use App\Notifications\CaptainshipTransferred;
+use App\Notifications\MemberRemoved;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -18,8 +26,8 @@ class TeamMembershipService
 {
     public function __construct(
         private readonly RosterChangeService $roster,
-    ) {
-    }
+        private readonly WaitlistService $waitlist,
+    ) {}
 
     /**
      * Выход участника из команды.
@@ -82,7 +90,7 @@ class TeamMembershipService
 
             $this->roster->afterMemberLeft($team, $member);
 
-            $member->notify(new \App\Notifications\MemberRemoved($team));
+            $member->notify(new MemberRemoved($team));
         });
     }
 
@@ -113,11 +121,11 @@ class TeamMembershipService
 
             DB::afterCommit(function () use ($team, $newCaptain): void {
                 // Новый капитан и все участники получают уведомление (п. 9.1).
-                $newCaptain->notify(new \App\Notifications\CaptainshipTransferred($team));
+                $newCaptain->notify(new CaptainshipTransferred($team));
 
                 $team->activeMemberships()->with('user')->get()
                     ->each(fn (TeamMembership $m) => $m->user_id !== $newCaptain->id
-                        ? $m->user?->notify(new \App\Notifications\CaptainshipTransferred($team, isNewCaptain: false))
+                        ? $m->user?->notify(new CaptainshipTransferred($team, isNewCaptain: false))
                         : null);
             });
         });
@@ -137,24 +145,36 @@ class TeamMembershipService
         ])->save());
 
         // Регистрации отменяются только там, где это допустимо правилами раздела 8.
-        $team->registrations()
-            ->whereIn('status', [\App\Enums\RegistrationStatus::Confirmed->value, \App\Enums\RegistrationStatus::Waitlist->value])
+        $cancelQuery = $team->registrations()
+            ->whereIn('status', [RegistrationStatus::Confirmed->value, RegistrationStatus::Waitlist->value])
             ->whereHas('event', fn ($q) => $q->whereIn('status', [
-                \App\Enums\EventStatus::Draft->value,
-                \App\Enums\EventStatus::RegistrationOpen->value,
-                \App\Enums\EventStatus::RegistrationClosed->value,
-            ]))
-            ->update(['status' => \App\Enums\RegistrationStatus::CancelledByTeam->value]);
+                EventStatus::Draft->value,
+                EventStatus::RegistrationOpen->value,
+                EventStatus::RegistrationClosed->value,
+            ]));
 
-        \App\Models\TeamJoinRequest::query()
+        // Мероприятия с открытой регистрацией, где команда занимала места:
+        // после отмены обрабатывается лист ожидания (п. 8.3).
+        $openEventIds = $cancelQuery
+            ->whereHas('event', fn ($q) => $q->where('status', EventStatus::RegistrationOpen->value))
+            ->pluck('event_id')
+            ->unique();
+
+        $cancelQuery->update(['status' => RegistrationStatus::CancelledByTeam->value]);
+
+        $openEventIds->each(fn (int $eventId) => $this->waitlist->process(
+            Event::query()->findOrFail($eventId),
+        ));
+
+        TeamJoinRequest::query()
             ->where('team_id', $team->id)
-            ->where('status', \App\Enums\TeamJoinRequestStatus::Pending->value)
+            ->where('status', TeamJoinRequestStatus::Pending->value)
             ->update([
-                'status' => \App\Enums\TeamJoinRequestStatus::Annulled->value,
+                'status' => TeamJoinRequestStatus::Annulled->value,
                 'decided_at' => now(),
             ]);
 
-        \App\Models\TeamInvite::query()
+        TeamInvite::query()
             ->where('team_id', $team->id)
             ->whereNull('revoked_at')
             ->update(['revoked_at' => now()]);

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\MembershipLeaveReason;
+use App\Enums\TeamJoinRequestStatus;
 use App\Models\TeamJoinRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,8 @@ class UserBlockService
 {
     public function __construct(
         private readonly TeamMembershipService $memberships,
-    ) {
-    }
+        private readonly RosterChangeService $roster,
+    ) {}
 
     /**
      * Бросает UserBlockedException с сообщением-причиной, если блокировка запрещена.
@@ -61,15 +62,19 @@ class UserBlockService
                         'left_at' => now(),
                         'leave_reason' => MembershipLeaveReason::Blocked,
                     ])->save();
+
+                    // Блокировка — изменение состава (п. 8.4): проверки
+                    // действующих регистраций команды.
+                    $this->roster->afterMemberLeft($team, $target);
                 }
             }
 
             // Заявки на вступление в статусе «На рассмотрении» — аннулированы.
             TeamJoinRequest::query()
                 ->where('user_id', $target->id)
-                ->where('status', \App\Enums\TeamJoinRequestStatus::Pending->value)
+                ->where('status', TeamJoinRequestStatus::Pending->value)
                 ->update([
-                    'status' => \App\Enums\TeamJoinRequestStatus::Annulled->value,
+                    'status' => TeamJoinRequestStatus::Annulled->value,
                     'decided_at' => now(),
                 ]);
 
