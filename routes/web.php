@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\EventAttendanceController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Admin\EventRegistrationController;
@@ -148,4 +149,7 @@ Route::middleware(['auth', 'not-blocked', 'password-changed', 'can:administer,Ap
         Route::get('/users/export.csv', [UserController::class, 'export'])->name('admin.users.export');
         Route::post('/users/{user}/block', [UserController::class, 'block'])->name('admin.users.block');
         Route::post('/users/{user}/unblock', [UserController::class, 'unblock'])->name('admin.users.unblock');
+
+        // Журнал аудита — только чтение (п. 9.3).
+        Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
     });
